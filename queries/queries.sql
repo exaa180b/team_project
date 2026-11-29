@@ -76,7 +76,8 @@ ORDER BY username, rank;
 -- Query 4: alex_rivera's listening per month
 -- Purpose: a "listening over time" chart for one user.
 -- Shows:   date_trunc to group timestamps by month, SUM of song lengths
--- Result:  12 rows, Oct 2025 to Sep 2026, about 6,300 plays (365 hours) a month.
+-- Result:  13 rows (the year before the database was built; the first and last
+--          months are partial), about 6,300 plays (365 hours) in each full month.
 -- =====================================================================
 SELECT to_char(date_trunc('month', h.played_at), 'YYYY-MM') AS month,
        count(*) AS plays,

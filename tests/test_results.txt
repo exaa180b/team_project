@@ -1,0 +1,206 @@
+Test run: 2026-11-28 11:42 on the local test database (same scripts and data as Supabase)
+
+===== psql -f tests/tests.sql =====
+========== 1. Data loaded ==========
+Expect 4 demo users (ids 1-4)
+ demo_users 
+------------
+          4
+(1 row)
+
+Expect 3012 songs, 1880 artists, 2407 albums, 21 genres
+ songs | artists | albums | genres 
+-------+---------+--------+--------
+  3012 |    1880 |   2407 |     21
+(1 row)
+
+Expect at least 42 playlists
+ playlists 
+-----------
+        42
+(1 row)
+
+Expect at least 300000 plays
+ plays  
+--------
+ 300000
+(1 row)
+
+Expect every demo playlist (1-12) to have songs, so 0 empty ones
+ empty_demo_playlists 
+----------------------
+                    0
+(1 row)
+
+========== 2. Data integrity (every count should be 0) ==========
+plays with a missing user or song
+ count 
+-------
+     0
+(1 row)
+
+playlist songs with a missing playlist or song
+ count 
+-------
+     0
+(1 row)
+
+likes with a missing user or song
+ count 
+-------
+     0
+(1 row)
+
+owner also listed as collaborator
+ count 
+-------
+     0
+(1 row)
+
+songs with no artist, songs with no genre
+ no_artist | no_genre 
+-----------+----------
+         0 |        0
+(1 row)
+
+plays dated in the future
+ count 
+-------
+     0
+(1 row)
+
+========== 3. Constraints reject bad data (each one should print an ERROR) ==========
+Expect ERROR: foreign key (album 999999 does not exist)
+BEGIN
+psql:tests/tests.sql:57: ERROR:  insert or update on table "song" violates foreign key constraint "song_album_id_fkey"
+DETAIL:  Key (album_id)=(999999) is not present in table "album".
+ROLLBACK
+Expect ERROR: check constraint (song length must be more than 0)
+BEGIN
+psql:tests/tests.sql:62: ERROR:  new row for relation "song" violates check constraint "song_duration_ms_check"
+DETAIL:  Failing row contains (3014, 1, Test Song, 0, null, null).
+ROLLBACK
+Expect ERROR: check constraint (popularity must be 0-100)
+BEGIN
+psql:tests/tests.sql:67: ERROR:  new row for relation "song" violates check constraint "song_popularity_check"
+DETAIL:  Failing row contains (1, 1818, Unholy (feat. Kim Petras), 156943, 3nqQXoyQOWXiESFLlDF1hG, 150).
+ROLLBACK
+Expect ERROR: unique (username alex_rivera is taken)
+BEGIN
+psql:tests/tests.sql:72: ERROR:  duplicate key value violates unique constraint "app_user_username_key"
+DETAIL:  Key (username)=(alex_rivera) already exists.
+ROLLBACK
+Expect ERROR: duplicate key (a song can only be in a playlist once)
+BEGIN
+psql:tests/tests.sql:78: ERROR:  duplicate key value violates unique constraint "playlist_song_pkey"
+DETAIL:  Key (playlist_id, song_id)=(1, 56) already exists.
+ROLLBACK
+Expect ERROR: check constraint (playlist name cannot be blank)
+BEGIN
+psql:tests/tests.sql:83: ERROR:  new row for relation "playlist" violates check constraint "playlist_playlist_name_check"
+DETAIL:  Failing row contains (43, 1,    , null, 2026-11-28 11:42:22.050846-08).
+ROLLBACK
+Expect ERROR from our trigger (maya_chen owns playlist 4, so she cannot be a collaborator on it)
+BEGIN
+psql:tests/tests.sql:88: ERROR:  User 2 already owns playlist 4, so they can't be a collaborator on it
+CONTEXT:  PL/pgSQL function block_owner_as_collaborator() line 5 at RAISE
+ROLLBACK
+========== 4. CRUD on a playlist (undone at the end) ==========
+BEGIN
+Create: expect INSERT 0 1, then INSERT 0 3
+INSERT 0 1
+INSERT 0 3
+Read: expect 1 playlist with 3 songs
+ playlist_name | songs 
+---------------+-------
+ Test Playlist |     3
+(1 row)
+
+Update: expect the new name
+UPDATE 1
+     playlist_name     
+-----------------------
+ Test Playlist Renamed
+(1 row)
+
+Delete: expect 0 playlists and 0 orphan playlist songs left (ON DELETE CASCADE)
+DELETE 1
+ playlists_left | orphan_songs 
+----------------+--------------
+              0 |            0
+(1 row)
+
+ROLLBACK
+========== 5. Query results ==========
+Top song: expect Quevedo: Bzrp Music Sessions, Vol. 52
+              song_title               | plays 
+---------------------------------------+-------
+ Quevedo: Bzrp Music Sessions, Vol. 52 |  4571
+(1 row)
+
+Genre shares: expect the percentages to add up to 100
+ total_percent 
+---------------
+           100
+(1 row)
+
+Each demo user listens mostly to their favorite genres: expect Pop, Hip-Hop, Rock, Electronic
+ user_id | genre_name | plays 
+---------+------------+-------
+       1 | Pop        | 59554
+       2 | Hip-Hop    | 48009
+       3 | Rock       | 52549
+       4 | Electronic | 53765
+(4 rows)
+
+song_details view: expect one row per song (3012)
+ rows_in_view 
+--------------
+         3012
+(1 row)
+
+========== 6. Transactions ==========
+Atomicity: the 2nd insert fails, so COMMIT turns into a ROLLBACK. Expect an ERROR, then ROLLBACK, then 0.
+BEGIN
+INSERT 0 1
+psql:tests/tests.sql:150: ERROR:  insert or update on table "playlist_song" violates foreign key constraint "playlist_song_playlist_id_fkey"
+DETAIL:  Key (playlist_id)=(-1) is not present in table "playlist".
+ROLLBACK
+ atomic_test_playlists 
+-----------------------
+                     0
+(1 row)
+
+Rollback: a deleted like comes back after ROLLBACK. Expect the same count before and after.
+ likes_before 
+--------------
+          714
+(1 row)
+
+BEGIN
+DELETE 714
+ likes_inside_transaction 
+--------------------------
+                        0
+(1 row)
+
+ROLLBACK
+ likes_after 
+-------------
+         714
+(1 row)
+
+Concurrency (two sessions at once) is tested by tests/concurrency_test.py.
+
+===== python tests/concurrency_test.py =====
+READ COMMITTED:
+  transaction A: read 70, wrote 71, committed
+  transaction B: read 70, wrote 71, committed
+  popularity went from 70 to 71 after two updates
+  PASS: the lost update happened, as expected
+
+REPEATABLE READ:
+  transaction A: read 70, wrote 71, committed
+  transaction B: read 70, then failed: could not serialize access due to concurrent update
+  popularity went from 70 to 71 after two updates
+  PASS: the second update was rejected, so nothing was lost

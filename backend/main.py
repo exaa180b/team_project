@@ -81,16 +81,13 @@ def home(user_id: UserId = 1):
             LIMIT 10
         """, params)
 
-        # "Last 30 days" ends at the user's latest play (the generated data stops
-        # at 2026-10-01, so counting back from today would find nothing).
         stats = db.run(conn, """
             SELECT count(*) AS plays,
                    coalesce(sum(s.duration_ms), 0) / 60000 AS minutes
             FROM listening_history h
             JOIN song s ON s.song_id = h.song_id
             WHERE h.user_id = %(user_id)s
-              AND h.played_at > (SELECT max(played_at) FROM listening_history
-                                 WHERE user_id = %(user_id)s) - interval '30 days'
+              AND h.played_at > now() - interval '30 days'
         """, params)[0]
 
         top_artists = db.run(conn, """
@@ -99,8 +96,7 @@ def home(user_id: UserId = 1):
             JOIN song_artist sa ON sa.song_id = h.song_id
             JOIN artist a       ON a.artist_id = sa.artist_id
             WHERE h.user_id = %(user_id)s
-              AND h.played_at > (SELECT max(played_at) FROM listening_history
-                                 WHERE user_id = %(user_id)s) - interval '30 days'
+              AND h.played_at > now() - interval '30 days'
             GROUP BY a.artist_id, a.artist_name
             ORDER BY plays DESC, a.artist_name
             LIMIT 8

@@ -8,7 +8,7 @@ async function loadHome() {
     `${data.stats.plays.toLocaleString()} plays and ${hours} hours of listening in the last 30 days`;
 
   document.getElementById("recent").innerHTML = data.recent.length
-    ? data.recent.map(song => trackRow(song, {meta: formatDateTime(song.played_at), actions: playButton(song),}))
+    ? data.recent.map(song => trackRow(song, {meta: formatDateTime(song.played_at), actions: playButton(song) })).join("")
     : `<li class="empty">Nothing played yet.</li>`;
 
   document.getElementById("top-artists").innerHTML = data.top_artists.length

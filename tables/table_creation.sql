@@ -147,7 +147,8 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+SET search_path = public;   -- so it still finds playlist during a pg_dump restore
 
 CREATE TRIGGER no_owner_as_collaborator
 BEFORE INSERT OR UPDATE ON playlist_collaborator

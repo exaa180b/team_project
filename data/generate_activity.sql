@@ -32,7 +32,7 @@ JOIN song s        ON s.song_id = sg.song_id
 GROUP BY f.user_id, s.song_id, s.popularity;   -- a song in both of a user's genres counts once
 
 
--- Listening history: 300,000 plays from Oct 2025 to Oct 2026. 70% come from the
+-- Listening history: 300,000 plays over the year before now. 70% come from the
 -- user's favorite genres, the other 30% can be any song. Sorted by time, so
 -- history_id goes up with played_at like it would in a real app.
 INSERT INTO listening_history (user_id, song_id, played_at)
@@ -42,7 +42,7 @@ FROM (
     SELECT p.user_id, f.song_id, p.played_at
     FROM (SELECT 1 + floor(random() * 4)::int AS user_id,
                  random() AS pick,
-                 timestamptz '2026-10-01 00:00:00-07' - random() * interval '365 days' AS played_at
+                 now() - random() * interval '365 days' AS played_at
           FROM generate_series(1, 210000)) p
     JOIN (SELECT user_id, count(*) AS songs FROM favorite_song GROUP BY user_id) c
          ON c.user_id = p.user_id
@@ -55,7 +55,7 @@ FROM (
     SELECT p.user_id, r.song_id, p.played_at
     FROM (SELECT 1 + floor(random() * 4)::int AS user_id,
                  1 + floor(power(random(), 2) * (SELECT count(*) FROM song_rank))::int AS song_rank,
-                 timestamptz '2026-10-01 00:00:00-07' - random() * interval '365 days' AS played_at
+                 now() - random() * interval '365 days' AS played_at
           FROM generate_series(1, 90000)) p
     JOIN song_rank r ON r.song_rank = p.song_rank
 ) plays
@@ -85,7 +85,7 @@ SELECT g,
             THEN (ARRAY['songs on repeat lately','for the drive home','no skips','updated weekly',
                         'turn it up','vibes only','for when you need a boost','my current favorites'])[1 + floor(random() * 8)::int]
        END,
-       timestamptz '2025-10-01 00:00:00-07' - random() * interval '365 days'
+       now() - interval '1 year' - random() * interval '365 days'
 FROM generate_series(13, 42) g;
 
 
@@ -94,7 +94,7 @@ INSERT INTO playlist_song (playlist_id, song_id, added_at)
 SELECT ps.playlist_id, r.song_id, ps.added_at
 FROM (SELECT 13 + floor(random() * 30)::int AS playlist_id,
              1 + floor(power(random(), 2) * (SELECT count(*) FROM song_rank))::int AS song_rank,
-             timestamptz '2026-10-01 00:00:00-07' - random() * interval '365 days' AS added_at
+             now() - random() * interval '365 days' AS added_at
       FROM generate_series(1, 3000)) ps
 JOIN song_rank r ON r.song_rank = ps.song_rank
 ON CONFLICT DO NOTHING;
@@ -105,7 +105,7 @@ INSERT INTO playlist_collaborator (playlist_id, user_id, added_at)
 SELECT c.playlist_id, c.user_id, c.added_at
 FROM (SELECT 13 + floor(random() * 30)::int AS playlist_id,
              1 + floor(random() * 4)::int AS user_id,
-             timestamptz '2026-10-01 00:00:00-07' - random() * interval '365 days' AS added_at
+             now() - random() * interval '365 days' AS added_at
       FROM generate_series(1, 80)) c
 JOIN playlist p ON p.playlist_id = c.playlist_id
 WHERE p.user_id <> c.user_id
