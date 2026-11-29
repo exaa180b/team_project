@@ -1,6 +1,8 @@
--- extra plays, likes, and playlists for the 4 demo users.
+-- Random activity for the 4 demo users: all of their plays and likes, 30 more
+-- playlists (13-42) with songs in them, and some collaborators.
 
--- setseed makes random() return the same numbers every time, so reloading gives the same data.
+-- setseed makes random() return the same numbers every time, so reloading picks the same
+-- songs every time. The dates are counted back from now(), so they move with the build day.
 SELECT setseed(0.18);
 
 
@@ -63,7 +65,7 @@ ORDER BY played_at;
 
 
 -- Liked songs: each user likes the songs they've played at least 30 times,
--- liked on the day they first played them.
+-- liked at the time of their first play of that song.
 INSERT INTO liked_song (user_id, song_id, liked_at)
 SELECT user_id, song_id, min(played_at)
 FROM listening_history
@@ -71,7 +73,7 @@ GROUP BY user_id, song_id
 HAVING count(*) >= 30;
 
 
--- Playlists 13-42 (1-12 are in demo_users.sql)
+-- Playlists 13-42 (1-12 are in demo_users.sql), made between 1 and 2 years ago.
 INSERT INTO playlist (playlist_id, user_id, playlist_name, description, created_at)
 SELECT g,
        1 + floor(random() * 4)::int,

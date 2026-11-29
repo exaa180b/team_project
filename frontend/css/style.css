@@ -133,7 +133,6 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .track .artists, .track .album, .track .meta { color: var(--muted); }
 .track .meta { font-size: 13px; text-align: right; white-space: nowrap; }
 .track .actions { display: flex; align-items: center; gap: 4px; }
-.track .actions select { font-size: 12px; padding: 3px 4px; max-width: 150px; color: var(--muted); }
 
 .empty { color: var(--muted); padding: 14px 6px; }
 

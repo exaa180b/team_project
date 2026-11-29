@@ -1,5 +1,5 @@
-// Shared code for every page: API calls, the "Viewing as" picker,
-// track rows and formatting helpers.
+// Shared code for every page: API calls, the "Viewing as" picker, track rows,
+// the like and play buttons, formatting helpers and pop-up messages.
 
 // ---------- Current user ----------
 
@@ -94,6 +94,7 @@ document.addEventListener("click", async event => {
   }
 });
 
+// Play buttons add a play to the listening history, then refresh the Home page if we're on it.
 document.addEventListener("click", async event => {
   const button = event.target.closest('[data-action="play"]');
   if (!button) return;

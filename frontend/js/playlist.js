@@ -1,4 +1,5 @@
-// Playlist page: view songs, rename, delete, remove songs.
+// Playlist page: view the songs, play or like them, remove songs (owner or collaborator),
+// and rename or delete the playlist (owner only).
 
 const playlistId = new URLSearchParams(location.search).get("id");
 const editForm = document.getElementById("edit-form");

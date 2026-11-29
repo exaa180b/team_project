@@ -1,5 +1,5 @@
--- Real songs from Spotify: ~2,900 popular tracks (popularity 70+), added after the
--- hand-made catalog in data_inserts.sql. Run this right after data_inserts.sql,
+-- Loads the whole music catalog: 3,012 real Spotify songs (popularity 70+) with their
+-- 1,880 artists, 2,407 albums and 21 genres. Run this right after table_creation.sql,
 -- from the repo root with psql (\copy reads the files from your computer).
 --
 -- The CSV files in data/spotify/ were made by data/clean_spotify_data.py from the

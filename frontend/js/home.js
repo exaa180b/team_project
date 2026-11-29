@@ -1,4 +1,5 @@
-// Home page: recently played, top artists, playlists.
+// Home page: song search, recently played, top artists from the last 30 days,
+// the user's playlists, and the new playlist form.
 
 async function loadHome() {
   const data = await api("GET", "/home");

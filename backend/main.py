@@ -9,6 +9,7 @@ Every endpoint returns {"data": ...}.
 Each request uses one connection from the pool inside `with db.pool.connection()`.
 That block is a single transaction: it commits at the end, or rolls back if anything
 raises (including the HTTPExceptions below), so a request never half-applies.
+The SQL console is the exception: it runs statements like psql does (see run_sql).
 """
 import time
 from contextlib import asynccontextmanager
@@ -54,7 +55,7 @@ class PlaylistIn(BaseModel):
 @app.get("/api/users")
 def list_demo_users():
     with db.pool.connection() as conn:
-        # Users 1-4 are the hand-made demo accounts from data/data_inserts.sql.
+        # Users 1-4 are the demo accounts from data/demo_users.sql.
         users = db.run(conn, """
             SELECT user_id, username
             FROM app_user
@@ -280,7 +281,12 @@ def unlike_song(song_id: int, user_id: UserId = 1):
         """, {"user_id": user_id, "song_id": song_id})
     return {"data": {"song_id": song_id, "liked": False}}
 
+# ---------------------------------------------------------------------------
+# Plays and search
+# ---------------------------------------------------------------------------
+
 # a play button to make it so that the history is updated when a song is played
+# (adds one row to listening_history, dated right now)
 @app.post("/api/songs/{song_id}/play", status_code=201)
 def play_song(song_id: int, user_id: UserId = 1):
     with db.pool.connection() as conn:
@@ -294,7 +300,8 @@ def play_song(song_id: int, user_id: UserId = 1):
             raise HTTPException(404, "Song not found")
     return {"data": rows[0]}
 
-# a search function
+# a search function: matches song titles, artist names and album titles
+# (case-insensitive, anywhere in the text), up to 25 songs in A-Z order
 @app.get("/api/songs")
 def search_songs(q: str = ""):
     q = q.strip()

@@ -1,4 +1,12 @@
 """Turn the raw Spotify CSV into one clean CSV per table, ready for \\copy.
+
+Reads data/source/spotify_tracks_pop70.csv (the Spotify Tracks Dataset, cut down to the
+3,012 songs with popularity 70+, one row per song) and writes genres.csv, artists.csv,
+albums.csv, songs.csv, song_artist.csv and song_genre.csv into data/spotify/.
+Ids start at 1. Songs are numbered from most to least popular, artists alphabetically,
+and albums by artist and then title. The output is committed, so this only needs to run
+again if the source file changes:
+    python data/clean_spotify_data.py
 """
 import csv
 from collections import Counter
@@ -7,7 +15,7 @@ from pathlib import Path
 OUT = Path("data/spotify")
 SOURCE = Path("data/source/spotify_tracks_pop70.csv")
 
-# Spotify tags songs with ~100 small genres ("alt-rock", "deep-house", "k-pop", ...).
+# Spotify tags songs with small genres (our songs use 91 of them: "alt-rock", "deep-house", "k-pop", ...).
 # We group them into 21 broad genres. Genre ids follow this order (Pop = 1, ...).
 GENRE_MAP = {
     "Pop": ["pop", "dance", "power-pop", "synth-pop", "mandopop", "cantopop"],

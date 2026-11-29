@@ -4,7 +4,7 @@
 -- Paste one query at a time into the web app's SQL Console (sidebar).
 -- Queries marked "Allow changes" need that box ticked; the rest are read-only.
 -- Each query says what it shows and what our data returns.
--- Demo users: 1 = alex_rivera, 2 = maya_chen, 3 = jordan_blake.
+-- Demo users: 1 = alex_rivera, 2 = maya_chen, 3 = jordan_blake, 4 = sam_patel.
 
 
 -- =====================================================================
@@ -50,8 +50,9 @@ LIMIT 10;
 -- Purpose: "Your top artists" for every user at once.
 -- Shows:   CTE (WITH), window function ROW_NUMBER() OVER (PARTITION BY ...)
 -- Result:  each user's taste shows: alex_rivera (pop) -> Sam Smith, The Weeknd,
---          David Guetta; maya_chen (hip-hop) -> Eminem, Bizarrap, XXXTENTACION;
---          jordan_blake (rock) -> Arctic Monkeys, OneRepublic, The Neighbourhood.
+--          David Guetta; maya_chen (hip-hop, R&B) -> Eminem, Bizarrap, XXXTENTACION;
+--          jordan_blake (rock, metal) -> Arctic Monkeys, OneRepublic, The Neighbourhood;
+--          sam_patel (jazz, electronic) -> David Guetta, Billie Eilish, Calvin Harris.
 -- =====================================================================
 WITH artist_plays AS (
     SELECT u.username, a.artist_name, count(*) AS plays
@@ -59,7 +60,7 @@ WITH artist_plays AS (
     JOIN app_user u     ON u.user_id = h.user_id
     JOIN song_artist sa ON sa.song_id = h.song_id AND sa.artist_position = 1
     JOIN artist a       ON a.artist_id = sa.artist_id
-    WHERE h.user_id IN (1, 2, 3)
+    WHERE h.user_id IN (1, 2, 3, 4)
     GROUP BY u.username, a.artist_name
 ),
 ranked AS (
@@ -77,7 +78,7 @@ ORDER BY username, rank;
 -- Purpose: a "listening over time" chart for one user.
 -- Shows:   date_trunc to group timestamps by month, SUM of song lengths
 -- Result:  13 rows (the year before the database was built; the first and last
---          months are partial), about 6,300 plays (365 hours) in each full month.
+--          months are partial). Full months have about 5,700-6,500 plays (330-375 hours).
 -- =====================================================================
 SELECT to_char(date_trunc('month', h.played_at), 'YYYY-MM') AS month,
        count(*) AS plays,
@@ -110,7 +111,7 @@ LIMIT 10;
 
 -- =====================================================================
 -- Query 6: Playlist overview
--- Purpose: every demo playlist with its owner, collaborators, song count and length.
+-- Purpose: the 15 biggest playlists, with owner, collaborators, song count and length.
 -- Shows:   LEFT JOIN (keeps empty playlists), GROUP BY, string_agg, COALESCE
 -- Result:  "Morning Commute" (jordan_blake, 131 songs, 469 min) is the biggest.
 --          Playlists with no songs would still show up (0 songs) thanks to the LEFT JOIN.
@@ -128,7 +129,7 @@ FROM playlist p
 JOIN app_user owner     ON owner.user_id = p.user_id
 LEFT JOIN playlist_song ps ON ps.playlist_id = p.playlist_id
 LEFT JOIN song s           ON s.song_id = ps.song_id
-WHERE p.user_id IN (1, 2, 3)
+WHERE p.user_id IN (1, 2, 3, 4)
 GROUP BY p.playlist_id, p.playlist_name, owner.username
 ORDER BY songs DESC
 LIMIT 15;
@@ -179,7 +180,7 @@ WHERE user_id = 1 AND playlist_name LIKE 'Demo Playlist%';
 -- Purpose: show how an index speeds up a lookup on the biggest table.
 -- Shows:   EXPLAIN ANALYZE, CREATE INDEX. Without an index Postgres reads
 --          every row of listening_history (Seq Scan); with one it jumps
---          straight to the matching rows (Bitmap Index Scan).
+--          straight to the matching rows (Index Only Scan).
 -- Result:  before: Parallel Seq Scan over all 300,000 rows, about 30 ms.
 --          After: Index Only Scan using idx_history_song, about 0.2 ms.
 -- =====================================================================
@@ -209,7 +210,8 @@ DROP INDEX idx_history_song;
 INSERT INTO playlist_collaborator (playlist_id, user_id) VALUES (4, 2);
 
 -- 9b: alex_rivera (user 1) doesn't own it, so this works. ROLLBACK undoes it afterwards.
--- Result: the insert works and playlist 4 shows alex_rivera as a collaborator; ROLLBACK undoes it.
+-- Result: the insert works and playlist 4 lists alex_rivera as a collaborator (next to
+--         jordan_blake, who was already one); ROLLBACK undoes it.
 BEGIN;
 INSERT INTO playlist_collaborator (playlist_id, user_id) VALUES (4, 1);
 SELECT pc.playlist_id, u.username AS collaborator
