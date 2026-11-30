@@ -1,9 +1,5 @@
--- Loads the whole music catalog: 3,012 real Spotify songs (popularity 70+) with their
--- 1,880 artists, 2,407 albums and 21 genres. Run this right after table_creation.sql,
--- from the repo root with psql (\copy reads the files from your computer).
---
--- The CSV files in data/spotify/ were made by data/clean_spotify_data.py from the
--- Spotify Tracks Dataset (huggingface.co/datasets/maharshipandya/spotify-tracks-dataset).
+-- loads the whole music catalog: 3,012 real spotify songs (popularity 70+) plus their 1,880 artists, 2,407 albums and 21 genres. run right after table_creation.sql, from the repo root w/ psql (\copy reads the files off machine)
+-- the csvs in data/spotify/ come from data/clean_spotify_data.py, built off the spotify tracks dataset (huggingface.co/datasets/maharshipandya/spotify-tracks-dataset)
 
 \copy genre       (genre_id, genre_name)                                           FROM 'data/spotify/genres.csv'      WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
 \copy artist      (artist_id, artist_name)                                         FROM 'data/spotify/artists.csv'     WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')

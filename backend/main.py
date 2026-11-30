@@ -1,15 +1,13 @@
-"""EXAAtunes API, plus the static frontend.
+"""exaatunes api + static frontend
 
-Run from the repo root:
-    uvicorn backend.main:app --reload
+run from the repo root: uvicorn backend.main:app --reload
 then open http://localhost:8000
 
-Every endpoint returns {"data": ...}.
+all endpoints return {"data": ...}.
 
-Each request uses one connection from the pool inside `with db.pool.connection()`.
-That block is a single transaction: it commits at the end, or rolls back if anything
-raises (including the HTTPExceptions below), so a request never half-applies.
-The SQL console is the exception: it runs statements like psql does (see run_sql).
+each request grabs one connection from the inside pool with db.pool.connection().
+the block is 1 transaction; commits at the end / rollback if anything raises exception -> no requests can half apply
+only sql console runs statements like psql (see run_sql)
 """
 import time
 from contextlib import asynccontextmanager
@@ -39,7 +37,7 @@ async def lifespan(app):
 app = FastAPI(title="EXAAtunes", lifespan=lifespan)
 
 
-# There's no login: the frontend sends the chosen demo user in an X-User-Id header.
+# no login -> frontend sends wtv demo user is picked in X-User-Id header
 UserId = Annotated[int, Header(alias="X-User-Id")]
 
 
@@ -48,14 +46,12 @@ class PlaylistIn(BaseModel):
     description: Optional[str] = Field(default=None, max_length=300)
 
 
-# ---------------------------------------------------------------------------
-# Users
-# ---------------------------------------------------------------------------
+# /-- USERS --/
 
 @app.get("/api/users")
 def list_demo_users():
     with db.pool.connection() as conn:
-        # Users 1-4 are the demo accounts from data/demo_users.sql.
+        # users 1-4 are dummy user demo accs (see data/demo_users.sql)
         users = db.run(conn, """
             SELECT user_id, username
             FROM app_user
@@ -65,9 +61,7 @@ def list_demo_users():
     return {"data": users}
 
 
-# ---------------------------------------------------------------------------
-# Home
-# ---------------------------------------------------------------------------
+# /-- HOME --/
 
 @app.get("/api/home")
 def home(user_id: UserId = 1):
@@ -103,7 +97,7 @@ def home(user_id: UserId = 1):
             LIMIT 8
         """, params)
 
-        # Playlists the user owns or collaborates on, newest first.
+        # owned / collab playlists by user. newest -> oldest
         playlists = db.run(conn, """
             SELECT p.playlist_id,
                    p.playlist_name,
@@ -123,12 +117,10 @@ def home(user_id: UserId = 1):
     return {"data": data}
 
 
-# ---------------------------------------------------------------------------
-# Playlists
-# ---------------------------------------------------------------------------
+# /-- PLAYLIST --/
 
 def get_access(conn, playlist_id, user_id):
-    """Return (is_owner, is_collaborator) for a playlist, or raise 404."""
+    # return is_owner / is_collaborator for a playlist or 404s
     rows = db.run(conn, """
         SELECT p.user_id = %(user_id)s AS is_owner,
                EXISTS (SELECT 1 FROM playlist_collaborator pc
@@ -234,7 +226,7 @@ def update_playlist(playlist_id: int, body: PlaylistIn, user_id: UserId = 1):
 def delete_playlist(playlist_id: int, user_id: UserId = 1):
     with db.pool.connection() as conn:
         require_owner(conn, playlist_id, user_id)
-        # playlist_song and playlist_collaborator rows go too (ON DELETE CASCADE).
+        # playlist_song + playlist_collaborator rows go too (ON DELETE CASCADE)
         db.run(conn, "DELETE FROM playlist WHERE playlist_id = %(playlist_id)s",
                {"playlist_id": playlist_id})
     return {"data": {"playlist_id": playlist_id}}
@@ -254,9 +246,7 @@ def remove_song_from_playlist(playlist_id: int, song_id: int, user_id: UserId = 
     return {"data": {"playlist_id": playlist_id, "song_id": song_id}}
 
 
-# ---------------------------------------------------------------------------
-# Likes
-# ---------------------------------------------------------------------------
+# /-- Likes --/
 
 @app.post("/api/songs/{song_id}/like")
 def like_song(song_id: int, user_id: UserId = 1):
@@ -281,12 +271,8 @@ def unlike_song(song_id: int, user_id: UserId = 1):
         """, {"user_id": user_id, "song_id": song_id})
     return {"data": {"song_id": song_id, "liked": False}}
 
-# ---------------------------------------------------------------------------
-# Plays and search
-# ---------------------------------------------------------------------------
-
-# a play button to make it so that the history is updated when a song is played
-# (adds one row to listening_history, dated right now)
+# /-- PLAYS AND SEARCH --/
+# play button to update history when song is played (adds one row to listening_history, dated right now)
 @app.post("/api/songs/{song_id}/play", status_code=201)
 def play_song(song_id: int, user_id: UserId = 1):
     with db.pool.connection() as conn:
@@ -300,8 +286,7 @@ def play_song(song_id: int, user_id: UserId = 1):
             raise HTTPException(404, "Song not found")
     return {"data": rows[0]}
 
-# a search function: matches song titles, artist names and album titles
-# (case-insensitive, anywhere in the text), up to 25 songs in A-Z order
+# search function matches song titles, artist names and album titles (case-insensitive, anywhere in the text), up to 25 songs in a-z order
 @app.get("/api/songs")
 def search_songs(q: str = ""):
     q = q.strip()
@@ -319,9 +304,7 @@ def search_songs(q: str = ""):
         """, {"q": f"%{q}%"})
     return {"data": rows}
 
-# ---------------------------------------------------------------------------
-# SQL console (for demos)
-# ---------------------------------------------------------------------------
+# /-- sql console feature for demos --/
 
 class QueryIn(BaseModel):
     sql: str = Field(min_length=1)
@@ -330,13 +313,9 @@ class QueryIn(BaseModel):
 
 @app.post("/api/sql")
 def run_sql(body: QueryIn):
-    """Run whatever SQL is typed on the SQL console page and return every result.
-
-    Works like psql: each statement commits on its own unless the SQL has its own
-    BEGIN ... COMMIT (so BEGIN ISOLATION LEVEL ... works for the transaction demos).
-    Read-only unless "Allow changes" is ticked, so a demo can't break the data by
-    accident. Each result shows at most 500 rows, and anything slower than 30 seconds
-    is cancelled. A transaction left open at the end is rolled back.
+    """run any sql that's typed on sql console page, returns all results.
+    works like psql. each statement commits on its own unless the SQL has its own BEGIN ... COMMIT (so BEGIN ISOLATION LEVEL ... works for the transaction demos)
+    read-only unless "Allow changes" is ticked, nobody can accidentally wreck data mid-demo, max 500 rows and anything over 30 sec gets cancelled, open transactions are rolled back at the end
     """
     results = []
     with db.pool.connection() as conn:
@@ -345,7 +324,7 @@ def run_sql(body: QueryIn):
             conn.execute("SET statement_timeout = '30s'")
             if not body.allow_changes:
                 conn.execute("SET default_transaction_read_only = on")
-            cur = conn.cursor(row_factory=tuple_row)   # tuples, so repeated column names are kept
+            cur = conn.cursor(row_factory=tuple_row)   # tuples so duplicate col names arent dropped
             start = time.perf_counter()
             try:
                 cur.execute(body.sql)
@@ -363,7 +342,7 @@ def run_sql(body: QueryIn):
                 if not cur.nextset():
                     break
         finally:
-            # Put the pooled connection back the way we found it.
+            # revert pooled connection
             if conn.info.transaction_status != TransactionStatus.IDLE:
                 conn.execute("ROLLBACK")
             conn.execute("RESET ALL")
@@ -371,6 +350,5 @@ def run_sql(body: QueryIn):
     return {"data": {"results": results, "ms": ms}}
 
 
-# The frontend (plain HTML/CSS/JS) is served from the same server, so there's
-# only one thing to start. Mounted last so it doesn't shadow the /api routes.
+# frontend served by the same server so there's only one to start. mounted last for api routes
 app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

@@ -1,4 +1,4 @@
-"""Database access: one shared connection pool and a helper for running SQL."""
+"""db access: 1 shared connection pool + sql run helper"""
 import os
 
 from dotenv import load_dotenv
@@ -11,17 +11,15 @@ pool = ConnectionPool(
     os.environ["DATABASE_URL"],
     min_size=1,
     max_size=5,
-    kwargs={"row_factory": dict_row},   # rows come back as dicts: {"song_title": ...}
-    open=False,                         # opened when the app starts (see main.py)
+    kwargs={"row_factory": dict_row},   # rows come back as dicts {"song_title": ...}
+    open=False,                         # opened on app startup (see main.py)
 )
 
 
 def run(conn, sql, params=None):
-    """Run one SQL statement and return its rows (an empty list if it returns none).
-
-    Always pass values through `params` (written as %(name)s in the SQL), never by
-    building the SQL string yourself. psycopg sends them separately from the SQL,
-    which is what prevents SQL injection.
+    """Runs one SQL statement, returns its rows ([] if there aren't any).
+    ALWAYS PASS VALS THROUGH 'params' (%(name)s in sql). don't build string from scratch.
+    psycopg sends separate from sql which stops injection.
     """
     cur = conn.execute(sql, params)
     return cur.fetchall() if cur.description else []

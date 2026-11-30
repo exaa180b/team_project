@@ -1,5 +1,4 @@
-// Home page: song search, recently played, top artists from the last 30 days,
-// the user's playlists, and the new playlist form.
+// home page: song search, recently played, top artists from the last 30 days, the user's playlists, and the new playlist form
 
 async function loadHome() {
   const data = await api("GET", "/home");
@@ -56,7 +55,7 @@ document.getElementById("search-form").addEventListener("submit", async event =>
   }
 });
 
-// ---------- New playlist ----------
+//-- new playlist --
 
 const form = document.getElementById("new-playlist-form");
 

@@ -1,7 +1,7 @@
--- these are test queries to run on the database to make sure it's working correctly and that it loaded everything we needed it to
--- Run from the repo root:  psql "<DATABASE_URL>" -f tests/tests.sql
--- Our last run is saved in tests/test_results.txt.
--- Nothing here changes the data: every test that writes is undone with ROLLBACK.
+-- test queries to run on the db to make sure it's working right and loaded everything we needed
+-- run from repo root:  psql "<DATABASE_URL>" -f tests/tests.sql
+-- our last run is saved in tests/test_results.txt
+-- doesn't change any data. every test that writes gets rolled back
 
 
 \echo '========== 1. Data loaded =========='

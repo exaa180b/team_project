@@ -5,7 +5,7 @@ VALUES
   (3, 'jordan_blake', 'jordan.blake@example.com', 'demo-placeholder', '2024-09-01'),
   (4, 'sam_patel', 'sam.patel@example.com', 'demo-placeholder', '2023-01-10');
 
--- The 12 demo playlists (their songs are added at the bottom of this file)
+-- the 12 demo playlists (songs get added at the bottom of this file)
 INSERT INTO playlist (playlist_id, user_id, playlist_name, description)
 VALUES
   (1, 1, 'Morning Coffee', 'Easy songs to start the day'),
@@ -27,9 +27,8 @@ VALUES
   (4, 3),
   (12, 1);
 
--- Songs in the 12 playlists above, looked up by title and main artist
--- (so this works no matter what ids the songs got when they were loaded).
--- That's why this file has to run after load_spotify_data.sql.
+-- songs for the 12 playlists above. lookup by title + main artist. so this works no matter what ids the songs got when they were loaded.
+-- so this file has to run AFTER load_spotify_data.sql.
 INSERT INTO playlist_song (playlist_id, song_id, added_at)
 SELECT v.playlist_id, s.song_id, timestamptz '2026-09-15 12:00:00-07'
 FROM (VALUES

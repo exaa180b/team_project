@@ -1,12 +1,8 @@
-"""Turn the raw Spotify CSV into one clean CSV per table, ready for \\copy.
+"""turns raw spotify csv into a clean csv per table to run \\copy
 
-Reads data/source/spotify_tracks_pop70.csv (the Spotify Tracks Dataset, cut down to the
-3,012 songs with popularity 70+, one row per song) and writes genres.csv, artists.csv,
-albums.csv, songs.csv, song_artist.csv and song_genre.csv into data/spotify/.
-Ids start at 1. Songs are numbered from most to least popular, artists alphabetically,
-and albums by artist and then title. The output is committed, so this only needs to run
-again if the source file changes:
-    python data/clean_spotify_data.py
+reads data/source/spotify_tracks_pop70.csv (spotify tracks only w popularity 70+) and writes [genres, artists, albums, songs, song_artist, song_genre].csv to data/spotify
+ids start = 1. songs organized most -> least popular, artists alphabetical, albums by artist then title. 
+The output is committed, so this only needs to run again if the source file changes: python data/clean_spotify_data.py
 """
 import csv
 from collections import Counter
@@ -15,8 +11,8 @@ from pathlib import Path
 OUT = Path("data/spotify")
 SOURCE = Path("data/source/spotify_tracks_pop70.csv")
 
-# Spotify tags songs with small genres (our songs use 91 of them: "alt-rock", "deep-house", "k-pop", ...).
-# We group them into 21 broad genres. Genre ids follow this order (Pop = 1, ...).
+# spotify tags songs w tiny genres (ours use 91 of them: "alt-rock", "deep-house", "k-pop", ...)
+# we lump them into 21 broad ones, genre ids follow this order (Pop = 1, ...)
 GENRE_MAP = {
     "Pop": ["pop", "dance", "power-pop", "synth-pop", "mandopop", "cantopop"],
     "Rock": ["rock", "alt-rock", "alternative", "hard-rock", "grunge", "psych-rock", "garage",
@@ -42,7 +38,7 @@ GENRE_MAP = {
     "Soundtrack": ["pop-film", "show-tunes", "disney", "anime"],
     "World": ["afrobeat", "world-music", "indian", "turkish", "malay"],
 }
-# Mood and country tags. Only used when a song has no real genre tag.
+# mood and country tags; only used when a song has no real genre tag
 BACKUP_MAP = {
     "Pop": ["sad", "chill", "party", "piano", "comedy", "children", "german", "swedish", "french"],
     "Rock": ["british"],
@@ -55,8 +51,8 @@ BACKUP_TAG_TO_GENRE = {tag: genre for genre, tags in BACKUP_MAP.items() for tag 
 
 
 def pick_genres(tags):
-    """Up to 2 broad genres: the ones most of the song's tags point to."""
-    # Spotify tags a lot of reggaeton as "reggae", so ignore it on Latin songs.
+    # up to 2 broad genres, wtv ones most of the song's tags point to
+    # ignore raggae tag since it's a misclassification on spanish songs
     if "reggae" in tags and {"latin", "latino", "reggaeton"} & set(tags):
         tags = [t for t in tags if t != "reggae"]
     for tag in tags:

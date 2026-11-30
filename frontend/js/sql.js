@@ -1,10 +1,10 @@
-// SQL Console page: type a query, run it, see the results as a table.
+// sql console: type a query, run it, results show up as a table
 
 const form = document.getElementById("sql-form");
 const input = document.getElementById("sql-input");
 const resultsBox = document.getElementById("sql-results");
 
-// Keep the last query, so it's still there after a refresh.
+// keep the last query so it survives a refresh
 input.value = localStorage.getItem("sqlConsoleQuery") || "";
 
 async function runQuery() {
@@ -23,7 +23,7 @@ async function runQuery() {
 
 function resultTable(result) {
   if (!result.columns) {
-    // INSERT, UPDATE, CREATE, ... have no rows, just a status like "UPDATE 3".
+    // INSERT/UPDATE/CREATE/etc have no rows, just a status like "UPDATE 3"
     return `<p class="sql-status">${esc(result.status)}</p>`;
   }
   const count = result.truncated

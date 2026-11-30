@@ -1,7 +1,6 @@
-// Shared code for every page: API calls, the "Viewing as" picker, track rows,
-// the like and play buttons, formatting helpers and pop-up messages.
+// shared stuff for every page: API calls, the "Viewing as" picker, track rows, the like and play buttons, formatting helpers and pop-up messages
 
-// ---------- Current user ----------
+//-- current user --
 
 function currentUserId() {
   return Number(localStorage.getItem("userId")) || 1;
@@ -20,9 +19,9 @@ async function setupUserPicker() {
   });
 }
 
-// ---------- API ----------
+//-- api --
 
-// Calls the backend and returns the response's "data".
+// calls the backend and returns the response's "data"
 async function api(method, path, body = null) {
   const response = await fetch("/api" + path, {
     method,
@@ -37,9 +36,9 @@ async function api(method, path, body = null) {
   return json.data;
 }
 
-// ---------- Rendering helpers ----------
+//-- rendering helpers --
 
-// Escape text before putting it into HTML (song titles can contain < & etc.).
+// escape text before it goes into HTML (song titles can have < & etc)
 function esc(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -60,8 +59,7 @@ function playButton(song) {
   return `<button type="button" class="icon-button" data-action="play"
             data-song-id="${song.song_id}" title="Play">Play</button>`;
 }
-// One row of a track list. `meta` is the small text on the right (a time or duration),
-// `actions` is extra HTML for buttons, `number` shows a position number.
+// one row of a track list. `meta` is the small text on the right (time or duration), `actions` is extra button HTML, `number` shows a position number
 function trackRow(song, { meta = "", actions = "", number = null } = {}) {
   return `
     <li class="track${number !== null ? " numbered" : ""}">
@@ -76,7 +74,7 @@ function trackRow(song, { meta = "", actions = "", number = null } = {}) {
     </li>`;
 }
 
-// Like / unlike buttons work the same on every page.
+// like/unlike buttons work the same on every page
 document.addEventListener("click", async event => {
   const button = event.target.closest('[data-action="like"]');
   if (!button) return;
@@ -94,7 +92,7 @@ document.addEventListener("click", async event => {
   }
 });
 
-// Play buttons add a play to the listening history, then refresh the Home page if we're on it.
+// play buttons add a play to listening history, then refresh Home if we're on it
 document.addEventListener("click", async event => {
   const button = event.target.closest('[data-action="play"]');
   if (!button) return;
@@ -110,7 +108,7 @@ document.addEventListener("click", async event => {
   }
 });
 
-// ---------- Formatting ----------
+//-- formatting --
 
 function formatDuration(ms) {
   const totalSeconds = Math.round(ms / 1000);
@@ -135,7 +133,7 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-// ---------- Messages ----------
+//-- messages --
 
 let messageTimer;
 

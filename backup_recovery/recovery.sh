@@ -1,4 +1,4 @@
-# Wipe the tables (table_creation.sql drops and recreates them), then load the last backup.
+# wipes the tables (table_creation.sql drops + recreates them), then loads the last backup
 cd "$(dirname "$0")/.."
 source .env
 

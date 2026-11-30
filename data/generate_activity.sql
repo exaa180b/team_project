@@ -1,21 +1,17 @@
--- Random activity for the 4 demo users: all of their plays and likes, 30 more
--- playlists (13-42) with songs in them, and some collaborators.
+-- random activity for the 4 demo users: all their plays and likes, 30 more. playlists (13-42) with songs in them, plus some collaborators
 
--- setseed makes random() return the same numbers every time, so reloading picks the same
--- songs every time. The dates are counted back from now(), so they move with the build day.
+-- setseed makes random() give the same numbers every time, so a reload picks the same songs every time. dates are counted back from now(), so they shift with the build day
 SELECT setseed(0.18);
 
 
--- Songs ranked by Spotify popularity (rank 1 = most popular). Below, songs are
--- picked by rank with power(random(), 2), which favors small numbers, so popular
--- songs get played and added to playlists more often.
+-- songs ranked by Spotify popularity (rank 1 = most popular). songs below get picked by rank w power(random(), 2), which favors small numbers so popular songs get played and added more often
 CREATE TEMP TABLE song_rank AS
 SELECT song_id,
        row_number() OVER (ORDER BY popularity DESC, song_id) AS song_rank
 FROM song;
 
 
--- Each demo user's favorite genres.
+-- each demo user's fav genres
 CREATE TEMP TABLE favorite_genre (user_id INTEGER, genre_name TEXT);
 INSERT INTO favorite_genre VALUES
   (1, 'Pop'),                       -- alex_rivera
@@ -23,7 +19,7 @@ INSERT INTO favorite_genre VALUES
   (3, 'Rock'), (3, 'Metal'),        -- jordan_blake
   (4, 'Jazz'), (4, 'Electronic');   -- sam_patel
 
--- The songs in each user's favorite genres, ranked by popularity.
+-- songs in users fav genres ranked by popularity
 CREATE TEMP TABLE favorite_song AS
 SELECT f.user_id, s.song_id,
        row_number() OVER (PARTITION BY f.user_id ORDER BY s.popularity DESC, s.song_id) AS song_rank
@@ -31,16 +27,14 @@ FROM favorite_genre f
 JOIN genre g       ON g.genre_name = f.genre_name
 JOIN song_genre sg ON sg.genre_id = g.genre_id
 JOIN song s        ON s.song_id = sg.song_id
-GROUP BY f.user_id, s.song_id, s.popularity;   -- a song in both of a user's genres counts once
+GROUP BY f.user_id, s.song_id, s.popularity;   -- song in both of a users genres only counts once
 
 
--- Listening history: 300,000 plays over the year before now. 70% come from the
--- user's favorite genres, the other 30% can be any song. Sorted by time, so
--- history_id goes up with played_at like it would in a real app.
+-- listening history: 300,000 plays over the year before now. 70% are from the user's fave genres, the other 30% can be any song. sorted by time history_id goes up with played_at, like in a real app
 INSERT INTO listening_history (user_id, song_id, played_at)
 SELECT user_id, song_id, played_at
 FROM (
-    -- 210,000 plays from the user's favorite genres
+    -- 210,000 plays from the user's fav genres
     SELECT p.user_id, f.song_id, p.played_at
     FROM (SELECT 1 + floor(random() * 4)::int AS user_id,
                  random() AS pick,
@@ -64,8 +58,7 @@ FROM (
 ORDER BY played_at;
 
 
--- Liked songs: each user likes the songs they've played at least 30 times,
--- liked at the time of their first play of that song.
+-- liked songs: each user likes every song they've played 30+ times, liked at the time of their first play of it
 INSERT INTO liked_song (user_id, song_id, liked_at)
 SELECT user_id, song_id, min(played_at)
 FROM listening_history
@@ -73,7 +66,7 @@ GROUP BY user_id, song_id
 HAVING count(*) >= 30;
 
 
--- Playlists 13-42 (1-12 are in demo_users.sql), made between 1 and 2 years ago.
+-- playlists 13-42 (1-12 are in demo_users.sql), created 1-2 yrs ago
 INSERT INTO playlist (playlist_id, user_id, playlist_name, description, created_at)
 SELECT g,
        1 + floor(random() * 4)::int,
@@ -91,7 +84,7 @@ SELECT g,
 FROM generate_series(13, 42) g;
 
 
--- Songs in those playlists: 3,000 tries. The same song twice in a playlist is skipped.
+-- songs in those playlists: 3,000 tries. same song twice in a playlist gets skipped
 INSERT INTO playlist_song (playlist_id, song_id, added_at)
 SELECT ps.playlist_id, r.song_id, ps.added_at
 FROM (SELECT 13 + floor(random() * 30)::int AS playlist_id,
@@ -102,7 +95,7 @@ JOIN song_rank r ON r.song_rank = ps.song_rank
 ON CONFLICT DO NOTHING;
 
 
--- Shared playlists: 80 tries. Owners can't be collaborators on their own playlist.
+-- shared playlists: 80 tries. owners can't collab on their own playlist
 INSERT INTO playlist_collaborator (playlist_id, user_id, added_at)
 SELECT c.playlist_id, c.user_id, c.added_at
 FROM (SELECT 13 + floor(random() * 30)::int AS playlist_id,
@@ -118,6 +111,5 @@ SELECT setval(pg_get_serial_sequence('app_user', 'user_id'),     (SELECT max(use
 SELECT setval(pg_get_serial_sequence('playlist', 'playlist_id'), (SELECT max(playlist_id) FROM playlist));
 
 
--- Update the statistics Postgres uses to plan queries, now that the tables are full.
--- (Without this, the first queries after a fresh load can pick very slow plans.)
+-- refresh the stats postgres uses to plan queries, now that the tables are full. if not, first queries afte ra fresh load can pick really slow plans
 ANALYZE;

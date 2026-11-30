@@ -1,11 +1,12 @@
-# Environment variables
+# env vars
 .env
 .vscode/
+.vs/
 .cursor/
 
-# Python
+# python
 .venv/
 __pycache__/
 
-# Database backups (made by backup_recovery/backup.sh)
+# db backups from backup_recovery/backup.sh
 backup_recovery/backup.sql

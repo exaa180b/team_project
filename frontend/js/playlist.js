@@ -1,5 +1,4 @@
-// Playlist page: view the songs, play or like them, remove songs (owner or collaborator),
-// and rename or delete the playlist (owner only).
+// playlist page: view songs, play/like them, remove songs (owner or collab), rename/delete the playlist (owner only)
 
 const playlistId = new URLSearchParams(location.search).get("id");
 const editForm = document.getElementById("edit-form");
@@ -40,7 +39,7 @@ async function loadPlaylist() {
     : `<li class="empty">No songs yet.</li>`;
 }
 
-// ---------- Edit / delete ----------
+//-- edit / delete --
 
 document.getElementById("playlist-header").addEventListener("click", async event => {
   if (event.target.id === "edit-button") {
@@ -80,7 +79,7 @@ editForm.addEventListener("submit", async event => {
   }
 });
 
-// ---------- Remove a song ----------
+//-- remove a song --
 
 document.getElementById("songs").addEventListener("click", async event => {
   const button = event.target.closest('[data-action="remove"]');

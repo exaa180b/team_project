@@ -1,4 +1,4 @@
-# Save a copy of the data in our tables (the public schema) to backup_recovery/backup.sql.
+# dumps the data in our tables (public schema) to backup_recovery/backup.sql
 cd "$(dirname "$0")/.."
 source .env
 
