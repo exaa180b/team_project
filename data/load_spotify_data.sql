@@ -8,6 +8,7 @@
 \copy song_artist (song_id, artist_id, artist_position)                            FROM 'data/spotify/song_artist.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
 \copy song_genre  (song_id, genre_id)                                              FROM 'data/spotify/song_genre.csv'  WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
 
+-- this sets the sequence values to the highest value in the table, so the next insert will use the next value, this is important for the primary keys because they are auto-incremented
 SELECT setval(pg_get_serial_sequence('genre',  'genre_id'),  (SELECT max(genre_id)  FROM genre));
 SELECT setval(pg_get_serial_sequence('artist', 'artist_id'), (SELECT max(artist_id) FROM artist));
 SELECT setval(pg_get_serial_sequence('album',  'album_id'),  (SELECT max(album_id)  FROM album));

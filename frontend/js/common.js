@@ -1,6 +1,4 @@
-// shared stuff for every page: API calls, the "Viewing as" picker, track rows, the like and play buttons, formatting helpers and pop-up messages
-
-//-- current user --
+//the current user
 
 function currentUserId() {
   return Number(localStorage.getItem("userId")) || 1;
@@ -19,7 +17,7 @@ async function setupUserPicker() {
   });
 }
 
-//-- api --
+//api
 
 // calls the backend and returns the response's "data"
 async function api(method, path, body = null) {
@@ -36,7 +34,7 @@ async function api(method, path, body = null) {
   return json.data;
 }
 
-//-- rendering helpers --
+//rendering helpers
 
 // escape text before it goes into HTML (song titles can have < & etc)
 function esc(text) {
@@ -108,8 +106,7 @@ document.addEventListener("click", async event => {
   }
 });
 
-//-- formatting --
-
+//formatting
 function formatDuration(ms) {
   const totalSeconds = Math.round(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -133,8 +130,7 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-//-- messages --
-
+//messages 
 let messageTimer;
 
 function showMessage(text, isError = false) {

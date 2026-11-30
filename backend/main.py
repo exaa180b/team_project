@@ -1,13 +1,6 @@
-"""exaatunes api + static frontend
-
+"""
 run from the repo root: uvicorn backend.main:app --reload
 then open http://localhost:8000
-
-all endpoints return {"data": ...}.
-
-each request grabs one connection from the inside pool with db.pool.connection().
-the block is 1 transaction; commits at the end / rollback if anything raises exception -> no requests can half apply
-only sql console runs statements like psql (see run_sql)
 """
 import time
 from contextlib import asynccontextmanager
@@ -46,7 +39,7 @@ class PlaylistIn(BaseModel):
     description: Optional[str] = Field(default=None, max_length=300)
 
 
-# /-- USERS --/
+# users
 
 @app.get("/api/users")
 def list_demo_users():
@@ -61,7 +54,7 @@ def list_demo_users():
     return {"data": users}
 
 
-# /-- HOME --/
+# home page
 
 @app.get("/api/home")
 def home(user_id: UserId = 1):
@@ -117,7 +110,7 @@ def home(user_id: UserId = 1):
     return {"data": data}
 
 
-# /-- PLAYLIST --/
+# playlist
 
 def get_access(conn, playlist_id, user_id):
     # return is_owner / is_collaborator for a playlist or 404s
@@ -246,7 +239,7 @@ def remove_song_from_playlist(playlist_id: int, song_id: int, user_id: UserId = 
     return {"data": {"playlist_id": playlist_id, "song_id": song_id}}
 
 
-# /-- Likes --/
+# likes
 
 @app.post("/api/songs/{song_id}/like")
 def like_song(song_id: int, user_id: UserId = 1):
@@ -271,7 +264,7 @@ def unlike_song(song_id: int, user_id: UserId = 1):
         """, {"user_id": user_id, "song_id": song_id})
     return {"data": {"song_id": song_id, "liked": False}}
 
-# /-- PLAYS AND SEARCH --/
+# plays and search
 # play button to update history when song is played (adds one row to listening_history, dated right now)
 @app.post("/api/songs/{song_id}/play", status_code=201)
 def play_song(song_id: int, user_id: UserId = 1):
@@ -286,7 +279,7 @@ def play_song(song_id: int, user_id: UserId = 1):
             raise HTTPException(404, "Song not found")
     return {"data": rows[0]}
 
-# search function matches song titles, artist names and album titles (case-insensitive, anywhere in the text), up to 25 songs in a-z order
+# search function matches song titles, artist names and album titles up to 25 songs
 @app.get("/api/songs")
 def search_songs(q: str = ""):
     q = q.strip()

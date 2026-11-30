@@ -1,4 +1,4 @@
-"""turns raw spotify csv into a clean csv per table to run \\copy
+"""turns raw spotify csv into a clean csv per table to run \copy
 
 reads data/source/spotify_tracks_pop70.csv (spotify tracks only w popularity 70+) and writes [genres, artists, albums, songs, song_artist, song_genre].csv to data/spotify
 ids start = 1. songs organized most -> least popular, artists alphabetical, albums by artist then title. 
@@ -13,6 +13,7 @@ SOURCE = Path("data/source/spotify_tracks_pop70.csv")
 
 # spotify tags songs w tiny genres (ours use 91 of them: "alt-rock", "deep-house", "k-pop", ...)
 # we lump them into 21 broad ones, genre ids follow this order (Pop = 1, ...)
+# this makes it easier to work with the data in the database and in the web app
 GENRE_MAP = {
     "Pop": ["pop", "dance", "power-pop", "synth-pop", "mandopop", "cantopop"],
     "Rock": ["rock", "alt-rock", "alternative", "hard-rock", "grunge", "psych-rock", "garage",
